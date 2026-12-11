@@ -1,0 +1,5 @@
+﻿Action,FirstName,LastName,SamAccountName,Department,Title,ManagerSam
+Onboard,Maya,Lin,,Finance,Financial Analyst,jsmith
+Onboard,Émile,Dubois,,IT,Systems Engineer,jsmith
+Onboard,Liam,Patel,,Sales,Account Executive,agomez
+Offboard,Marcus,Vance,mvance2,Operations,Operations Coordinator,
