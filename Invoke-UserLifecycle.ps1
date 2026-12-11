@@ -1,14 +1,26 @@
-﻿[CmdletBinding(SupportsShouldProcess = $true)]
+﻿<#
+.SYNOPSIS
+    Automates Active Directory user onboarding and offboarding from an HR CSV feed.
+.DESCRIPTION
+    Normalizes accented characters for username generation, checks both CSV batch and live AD for duplicates,
+    validates ManagerSam, requires explicit SamAccountName for leavers, isolates row failures, and logs all results.
+#>
+[CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [Parameter(Mandatory = $true)]
     [string]$CsvPath,
     [string]$DomainSuffix = "corp.local",
     [string]$BaseDN = "DC=corp,DC=local",
     [string]$DisabledOU = "OU=DisabledUsers,DC=corp,DC=local",
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot "Logs")
+    [string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path $MyInvocation.MyCommand.Path -Parent }
+    $OutputDirectory = Join-Path $scriptDir "Logs"
+}
 
 function Remove-Diacritics {
     param([string]$Text)
