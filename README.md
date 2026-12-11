@@ -5,14 +5,14 @@ CSV-driven **on-premises Active Directory** user onboarding and offboarding auto
 ## Prerequisites & Permissions
 - **PowerShell:** Windows PowerShell 5.1 or PowerShell 7+
 - **Module:** RSAT `ActiveDirectory` module (`Install-WindowsFeature RSAT-AD-PowerShell` on Windows Server or `Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0` on Windows 10/11).
-  - *Note:* When executed on a workstation without the `ActiveDirectory` module, the script automatically enters **Simulation Mode** for safe offline validation.
+  - *Note:* When executed on a workstation without the `ActiveDirectory` module, the script automatically enters **Simulation Mode** (`Status = Simulated`) for safe offline validation.
 - **Required AD Permissions:** Delegated permissions on target department OUs and the Disabled Users OU to **Create/Modify User Objects**, **Reset Passwords**, **Modify Group Membership**, and **Move Objects**.
 
 ## CSV Input Schema & Valid Actions
 | Column | Required | Description & Rules |
 | :--- | :--- | :--- |
 | `Action` | **Yes** | `Onboard` (or `Active`) to provision; `Offboard` (or `Terminated`) to deprovision. |
-| `FirstName` | **Yes** | User's given name. Accented characters are normalized (`Émile` -> `e`). |
+| `FirstName` | **Yes** | User's given name. Accented characters are normalized (`Émile` -> `e`). Non-decomposing letters (`ø`, `ß`, `ł`) are stripped. |
 | `LastName` | **Yes** | User's surname. Accented characters are normalized (`Dubois` -> `dubois`). |
 | `SamAccountName` | **Offboard Only** | Leave blank for `Onboard` (auto-generated as `flast` with collision increment `flast1`). **Mandatory** for `Offboard` to prevent disabling the wrong account. |
 | `Department` | Optional | Maps to `$departmentOUs` (`IT`, `Finance`, `Sales`, `Operations`). Defaults to `OU=General`. |
@@ -22,6 +22,7 @@ CSV-driven **on-premises Active Directory** user onboarding and offboarding auto
 ## Provisioning & Offboarding Workflow
 1. **Onboarding (`Action = Onboard`):** Normalizes diacritics, checks both the current CSV batch and live AD for duplicate usernames, generates a 14-character cryptographic temporary password, sets `ChangePasswordAtLogon = $true`, and places the account in the matching department OU (`$departmentOUs` hashtable).
 2. **Offboarding (`Action = Offboard`):** Validates the explicit `SamAccountName`, **disables** the AD account (`Disable-ADAccount`), **strips all group memberships** (`MemberOf`), and **moves** the object to `$DisabledOU` (`OU=DisabledUsers,DC=corp,DC=local`).
+3. **Audit Log Security:** `Logs\UserLifecycle_Audit_*.csv` records generated initial passwords in plaintext for helpdesk handoff; restrict `Logs\` folder ACLs to authorized IT administrators and purge files after onboarding.
 
 ## Usage
 
@@ -33,9 +34,9 @@ CSV-driven **on-premises Active Directory** user onboarding and offboarding auto
 
 ## Sample Output (`Logs\UserLifecycle_Audit_*.csv`)
 
-    Timestamp           Mode       Action   FullName     SamAccountName TargetOU                              ManagerSam Status  Details
-    ---------           ----       ------   --------     -------------- --------                              ---------- ------  -------
-    2026-12-11 11:05:27 Simulation Onboard  Maya Lin     mlin           OU=Finance,OU=Departments,DC=corp...  jsmith     Success Account provisioned with ChangePasswordAtLogon
-    2026-12-11 11:05:27 Simulation Onboard  Émile Dubois edubois        OU=IT,OU=Departments,DC=corp,DC=local jsmith     Success Account provisioned with ChangePasswordAtLogon
-    2026-12-11 11:05:27 Simulation Onboard  Liam Patel   lpatel         OU=Sales,OU=Departments,DC=corp...    agomez     Success Account provisioned with ChangePasswordAtLogon
-    2026-12-11 11:05:27 Simulation Offboard Marcus Vance mvance2        OU=DisabledUsers,DC=corp,DC=local                Success Account disabled, groups removed, moved to DisabledOU
+    Timestamp           Mode       Action   FullName     SamAccountName TargetOU                              ManagerSam Status    Details
+    ---------           ----       ------   --------     -------------- --------                              ---------- ------    -------
+    2026-12-11 11:05:27 Simulation Onboard  Maya Lin     mlin           OU=Finance,OU=Departments,DC=corp...  jsmith     Simulated Account provisioned with ChangePasswordAtLogon
+    2026-12-11 11:05:27 Simulation Onboard  Émile Dubois edubois        OU=IT,OU=Departments,DC=corp,DC=local jsmith     Simulated Account provisioned with ChangePasswordAtLogon
+    2026-12-11 11:05:27 Simulation Onboard  Liam Patel   lpatel         OU=Sales,OU=Departments,DC=corp...    agomez     Simulated Account provisioned with ChangePasswordAtLogon
+    2026-12-11 11:05:27 Simulation Offboard Marcus Vance mvance2        OU=DisabledUsers,DC=corp,DC=local                Simulated Account disabled, groups removed, moved to DisabledOU

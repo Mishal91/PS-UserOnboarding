@@ -175,7 +175,7 @@ foreach ($row in $rows) {
                 TargetOU       = $targetOU
                 ManagerSam     = $managerSam
                 TempPassword   = if ($WhatIfPreference) { '[WHATIF-NOT-CREATED]' } else { $tempPassword }
-                Status         = if ($WhatIfPreference) { 'WhatIf' } else { 'Success' }
+                Status         = if ($WhatIfPreference) { 'WhatIf' } elseif (-not $adModuleAvailable) { 'Simulated' } else { 'Success' }
                 Details        = 'Account provisioned with ChangePasswordAtLogon'
             })
         }
@@ -206,7 +206,7 @@ foreach ($row in $rows) {
                 TargetOU       = $DisabledOU
                 ManagerSam     = ''
                 TempPassword   = ''
-                Status         = if ($WhatIfPreference) { 'WhatIf' } else { 'Success' }
+                Status         = if ($WhatIfPreference) { 'WhatIf' } elseif (-not $adModuleAvailable) { 'Simulated' } else { 'Success' }
                 Details        = 'Account disabled, groups removed, moved to DisabledOU'
             })
         }
@@ -244,3 +244,4 @@ if ($PSCmdlet.ShouldProcess($logPath, "Export user lifecycle audit CSV")) {
     $auditLog | Export-Csv -LiteralPath $logPath -NoTypeInformation -Encoding UTF8
     Write-Host "Audit log saved to: $logPath" -ForegroundColor Green
 }
+
