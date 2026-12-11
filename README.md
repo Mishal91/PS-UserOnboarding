@@ -34,6 +34,9 @@ CSV-driven **on-premises Active Directory** user onboarding and offboarding auto
 
 ## Sample Output (`Logs\UserLifecycle_Audit_*.csv`)
 
+<img width="1917" height="927" alt="User onboarding" src="https://github.com/user-attachments/assets/cef7db42-42b7-4177-abdd-578084a46e59" />
+
+
     Timestamp           Mode       Action   FullName     SamAccountName TargetOU                              ManagerSam Status    Details
     ---------           ----       ------   --------     -------------- --------                              ---------- ------    -------
     2026-12-11 11:05:27 Simulation Onboard  Maya Lin     mlin           OU=Finance,OU=Departments,DC=corp...  jsmith     Simulated Account provisioned with ChangePasswordAtLogon
